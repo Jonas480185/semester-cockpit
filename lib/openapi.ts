@@ -1,61 +1,11 @@
-import type { ZodTypeAny } from "zod";
+import { z } from "zod";
 import { materialUploadInput, materialUpdateInput, materialDeleteInput } from "./material-validation";
 import { timetableEnabled } from "./timetable-config";
 import { schemas } from "./validation";
 export type JsonSchema = { type?: string; properties?: Record<string, JsonSchema>; required?: string[]; [key: string]: unknown };
-export function convert(z: ZodTypeAny): JsonSchema {
-  const d = z._def;
-  switch (d.typeName) {
-    case "ZodEffects":
-      return convert(d.schema);
-    case "ZodNullable":
-      return { ...convert(d.innerType), nullable: true };
-    case "ZodOptional":
-    case "ZodDefault":
-      return convert(d.innerType);
-    case "ZodArray":
-      return { type: "array", items: convert(d.type), ...(d.minLength ? { minItems: d.minLength.value } : {}), ...(d.maxLength ? { maxItems: d.maxLength.value } : {}) };
-    case "ZodUnion":
-      return { anyOf: d.options.map(convert) };
-    case "ZodLiteral":
-      return { type: typeof d.value, enum: [d.value] };
-    case "ZodBoolean":
-      return { type: "boolean" };
-    case "ZodString": {
-      const a: JsonSchema = { type: "string" };
-      for (const c of d.checks || []) {
-        if (c.kind === "min") a.minLength = c.value;
-        if (c.kind === "max") a.maxLength = c.value;
-        if (c.kind === "regex") a.pattern = c.regex.source;
-        if (c.kind === "datetime") a.format = "date-time";
-      }
-      return a;
-    }
-    case "ZodNumber": {
-      const a: JsonSchema = { type: "number" };
-      for (const c of d.checks || []) {
-        if (c.kind === "int") a.type = "integer";
-        if (c.kind === "min") a.minimum = c.value;
-        if (c.kind === "max") a.maximum = c.value;
-      }
-      return a;
-    }
-    case "ZodEnum":
-      return { type: "string", enum: d.values };
-    case "ZodObject": {
-      const s = d.shape();
-      return {
-        type: "object",
-        properties: Object.fromEntries(
-          Object.entries(s).map(([k, v]) => [k, convert(v as ZodTypeAny)]),
-        ),
-        required: Object.keys(s).filter((k) => !s[k].isOptional()),
-        additionalProperties: false,
-      };
-    }
-    default:
-      return {};
-  }
+// Describe request inputs: fields with defaults can be omitted by callers.
+export function convert(schema: z.ZodType): JsonSchema {
+  return z.toJSONSchema(schema, { io: "input", target: "openapi-3.0" }) as JsonSchema;
 }
 export const entitySchemas = Object.fromEntries(
   Object.entries(schemas).map(([k, v]) => [k, convert(v)]),

@@ -8,6 +8,7 @@ env.NODE_ENV = "test";
 env.COCKPIT_MODE = "private";
 env.TZ = "Europe/Berlin";
 const tests = [
+  "tests/validation-contracts.ts",
   "tests/material-upload-client.ts",
   "tests/postgres-migration.ts",
   "tests/oauth-session-security.ts",

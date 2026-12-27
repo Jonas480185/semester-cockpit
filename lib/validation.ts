@@ -144,7 +144,7 @@ export const operationSchema = z
     ]),
     action: z.enum(["create", "update", "delete"]),
     id: id.optional(),
-    data: z.record(z.unknown()).optional(),
+    data: z.record(z.string(), z.unknown()).optional(),
   })
   .strict();
 export const batchSchema = z
