@@ -5,54 +5,106 @@
   <img src="public/brand/semester-lockup-light.png" alt="Semester Cockpit" height="64">
 </picture>
 
-### Semesterplanung und Lernstand
+### Lernplan, Stundenplan und Lernstand an einem Ort
 
-Module, Lernzeiten und Klausuren planen.<br>
-KI-Agenten über MCP Zugriff auf Lernstand und Unterlagen geben.
+Web-App für mein Wirtschaftsinformatik-Studium.<br>
+KI-Agenten lesen den Lernstand über MCP und speichern dort ihre Rückmeldung.
 
 ![Next.js](https://img.shields.io/badge/Next.js_16-000000?logo=nextdotjs&logoColor=white)
 ![React](https://img.shields.io/badge/React_19-149ECA?logo=react&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_v4-06B6D4?logo=tailwindcss&logoColor=white)
-![MCP](https://img.shields.io/badge/MCP-Agenten_API-0F1B33)
+![Supabase](https://img.shields.io/badge/Supabase-3FCF8E?logo=supabase&logoColor=white)
+![MCP](https://img.shields.io/badge/MCP-Agenten-5B45D6)
 [![Checks](https://github.com/Jonas480185/semester-cockpit/actions/workflows/ci.yml/badge.svg)](https://github.com/Jonas480185/semester-cockpit/actions/workflows/ci.yml)
 
-[Lokal starten](#lokal-starten) · [Funktionen](#funktionen) · [Screenshots](#screenshots) · [KI-Agenten und Fachchats](#ki-agenten-und-fachchats) · [Architektur](#architektur)
+[**Demo lokal starten**](#lokal-starten) · [Ansichten](#ansichten) · [Funktionen](#funktionen) · [KI-Agenten](#ki-agenten-und-fachchats) · [Architektur](#technischer-aufbau) · [Tests](#tests-und-sicherheit)
 
 </div>
 
 <br>
 
-![Semester Cockpit: Heute-Ansicht mit Lernblöcken und Wochenbudget](docs/media/hero.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/heute-dark.png">
+  <img src="docs/media/heute-light.png" alt="Ansicht Heute am Desktop und am Handy: laufender Lernblock mit Lernziel und Unterlage, daneben Wochenbudget und letzte Rückmeldung">
+</picture>
 
 ## Überblick
 
-Semester Cockpit ist eine Web-App zur Lernorganisation. Ich habe sie für mein Wirtschaftsinformatik-Studium entwickelt und nutze sie, um Module, Klausurtermine und Lernzeiten zu planen. Für jeden Lernblock lassen sich Thema, Lernziel, Dauer und Unterlagen festhalten. Rückmeldungen und Selbsttests zeigen, was bereits geübt wurde und wo noch Schwierigkeiten bestehen.
+Semester Cockpit beantwortet eine Frage: **Was lerne ich heute, für welches Fach und mit welchem Ziel?** Ich habe die App für mein Studium entwickelt und nutze sie selbst. Sie plant Lernblöcke, hält Rückmeldungen fest und zeigt, welche Themen ein Selbsttest bestätigt hat.
 
-Die App lässt sich über MCP mit externen KI-Agenten verbinden. Ein **Fachchat** ist dabei ein Lern-KI-Agent für ein bestimmtes Studienfach: Er greift auf den gespeicherten Lernstand und die freigegebenen Unterlagen zu, erklärt Lerninhalte und begleitet Übungen. Nach einer Lernsitzung kann er eine Rückmeldung im Cockpit speichern. Diese Daten stehen auch für spätere Sitzungen zur Verfügung.
+- **Planen mit Budget:** Jeder Lernblock hat Thema, Ziel, Dauer und Unterlage. Wochenbudgets begrenzen die Zeit pro Fach.
+- **Lernen mit Fachchats:** Pro Fach begleitet ein KI-Agent das Lernen. Er kennt den gespeicherten Stand auch in einem neuen Chat.
+- **Bearbeitet ist nicht beherrscht:** Ein Thema gilt erst als bestätigt, wenn sein Status `sicher` ist und der neueste Selbsttest mindestens 80 % ohne Hilfe erreicht.
 
-**Die Demo lässt sich lokal mit fiktiven Daten ausprobieren.** Sie benötigt kein Konto und keine Datenbank. Anmeldung, dauerhafte Speicherung, Datei-Upload und die Anbindung von KI-Agenten sind für eine separat eingerichtete private Instanz vorgesehen.
+> [!NOTE]
+> Die Demo läuft lokal mit fiktiven Daten, ohne Konto und ohne Datenbank. Anmeldung, dauerhafte Speicherung, Uploads und KI-Agenten gehören zu einer [privaten Instanz](docs/private-instance.md).
+
+## Ansichten
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+**Lernplan**<br>Lernblöcke der Woche mit Budget und dokumentierter Zeit.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/lernplan-dark.png">
+  <img src="docs/media/lernplan-light.png" alt="Lernplan mit Wochenbudget und farbigen Lernblöcken von Montag bis Sonntag">
+</picture>
+
+</td>
+<td width="50%" valign="top">
+
+**Module**<br>Klausurtermin, Lernstand und nächster Block je Fach.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/module-dark.png">
+  <img src="docs/media/module-light.png" alt="Übersicht mit vier Fächern als Karten">
+</picture>
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+**Modulseite**<br>Themen, Lernnotiz und Unterlagen eines Fachs.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/modulseite-dark.png">
+  <img src="docs/media/modulseite-light.png" alt="Seite des Fachs Mathematik mit Fortschritt, Lernnotiz, Themen und Materialien">
+</picture>
+
+</td>
+<td width="50%" valign="top">
+
+**Wissensstand**<br>Wissenslücken, Selbsttests und Lernzeit.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/wissensstand-dark.png">
+  <img src="docs/media/wissensstand-light.png" alt="Wissensstand mit einer Liste von Selbsttests und ihren Ergebnissen">
+</picture>
+
+</td>
+</tr>
+</table>
+
+Alle Bilder stammen aus der Demo dieses Repositorys und zeigen fiktive Daten.
 
 ## Funktionen
 
 | Bereich | Funktionen |
 | --- | --- |
-| **Heute** | Anstehende Lernblöcke mit Thema, Lernziel, Zeitbudget und Quellen anzeigen |
-| **Module und Themen** | Studienfächer, Klausurtermine und den zugehörigen Lernstoff verwalten |
-| **Planung** | Wochenbudgets pro Fach festlegen und Lernblöcke terminieren oder verschieben |
-| **Stundenplan** | Vorlesungen und Übungen als Serien anzeigen; vorhandene Lernblöcke nur mit Modulnamen einblenden |
-| **Lernstand** | Lernzeit, Rückmeldungen, Schwierigkeiten und Ergebnisse von Selbsttests erfassen |
-| **KI-Agenten** | Lernstand und Unterlagen abrufen sowie Rückmeldungen über MCP speichern |
-| **Unterlagen** | In der privaten Instanz PDFs einem Fach zuordnen und Seiten oder Aufgaben als Quellen hinterlegen |
+| **Heute** | Anstehende Lernblöcke mit Thema, Lernziel, Zeitbudget und Quellen |
+| **Module und Themen** | Fächer, Klausurtermine und Lernstoff verwalten |
+| **Lernplan** | Wochenbudgets pro Fach festlegen, Lernblöcke anlegen und verschieben |
+| **Stundenplan** | Vorlesungen und Übungen als Serien, zusammen mit den Lernzeiten |
+| **Wissensstand** | Lernzeit, Rückmeldungen, Wissenslücken und Selbsttests erfassen |
+| **KI-Agenten** | Lernstand und Unterlagen lesen, Rückmeldungen über MCP speichern |
+| **Unterlagen** | PDFs einem Fach zuordnen, Seiten und Aufgaben als Quelle hinterlegen |
 
-Die Oberfläche bietet einen hellen und einen dunklen Modus sowie eine angepasste Navigation für Mobilgeräte.
-
-## Screenshots
-
-![Lernplan, Module, Semesterüberblick und Lernstand](docs/media/screens.png)
-
-Die Screenshots und mitgelieferten Beispiel-PDFs enthalten fiktive Daten.
+Die Oberfläche hat einen hellen und einen dunklen Modus und eine eigene Navigation für das Handy.
 
 ## Lokal starten
 
@@ -84,19 +136,22 @@ Weitere Hinweise zu Konfiguration und Deployment: [Entwicklung und Betrieb](docs
 
 ## KI-Agenten und Fachchats
 
-Für das Lernen nutze ich einen eigenen Fachchat pro Studienfach. Der Lern-KI-Agent wird in einem externen KI-Client verwendet, der **MCP (Model Context Protocol)** unterstützt. Über diese Schnittstelle kann er die freigegebenen Daten der privaten Instanz lesen und Rückmeldungen speichern.
+Ein **Fachchat** ist ein Lern-KI-Agent für ein Studienfach. Er läuft in einem externen KI-Client, der das **Model Context Protocol (MCP)** unterstützt. Der Chat erklärt und korrigiert, das Cockpit bewahrt Plan, Unterlagen und Ergebnisse auf.
 
-Der Ablauf einer Lernsitzung:
-
-![Ablauf einer Lernsitzung: Lernstand abrufen, Unterlagen öffnen, lernen und Rückmeldung speichern](docs/media/fachchat.png)
-
-| Schritt | MCP-Werkzeug | Aufgabe |
-| --- | --- | --- |
-| **1. Lernstand abrufen** | `semester_module_context` | Themen, Lernregeln, Planung und letzte Rückmeldung lesen |
-| **2. Unterlagen öffnen** | `semester_material_download` | Die zugehörige PDF über einen autorisierten, zeitlich begrenzten Download abrufen |
-| **3. Lernen** | Fachchat mit dem Lern-KI-Agenten | Lerninhalte erklären lassen und Aufgaben anhand der Unterlagen bearbeiten |
-| **4. Rückmeldung speichern** | `semester_module_feedback` | Lernzeit, benötigte Hilfe, Schwierigkeiten und den nächsten Schritt erfassen |
-| **5. Ergebnis prüfen** | `semester_module_context` | Die gespeicherte Rückmeldung erneut abrufen |
+```mermaid
+sequenceDiagram
+    participant F as Fachchat
+    participant C as Semester Cockpit
+    F->>C: semester_module_context
+    C-->>F: Themen, Plan, letzte Rückmeldung
+    F->>C: semester_material_download
+    C-->>F: Zeitlich begrenzter Link zur PDF
+    Note over F: Erklären, üben, korrigieren
+    F->>C: semester_module_feedback
+    C-->>F: Bestätigung mit gespeicherter ID
+    F->>C: semester_module_context
+    C-->>F: Gespeicherte Rückmeldung zur Kontrolle
+```
 
 Mit `semester_reschedule` kann der KI-Agent Lernblöcke innerhalb des Fachbudgets verschieben. Ob der Fachchat die Rückmeldung tatsächlich speichert, hängt vom verwendeten KI-Client und dem Ablauf der Sitzung ab.
 
@@ -131,7 +186,6 @@ flowchart LR
 - **Gemeinsame Regeln:** Oberfläche und KI-Agenten arbeiten mit demselben Datenmodell. REST und MCP verwenden dieselben Validierungen und Planungsregeln.
 - **Themen und Termine:** Themen bleiben unabhängig von einzelnen Lernblöcken gespeichert. Beim Verschieben eines Blocks bleiben seine ID, Quellen und Ergebnisse erhalten.
 - **Schreibzugriffe:** Transaktionen führen zusammengehörige Änderungen gemeinsam aus. Revisionen erkennen veraltete Datenstände; Idempotenzschlüssel verhindern, dass dieselbe Anfrage mehrfach verarbeitet wird. Ein Verlauf protokolliert die Änderungen.
-- **Lernstand:** Ein Thema zählt in der Auswertung als selbstständig bestätigt, wenn sein Status `sicher` ist und der neueste Selbsttest mindestens 80 Prozent ohne Hilfe erreicht. Das Abschließen eines Lernblocks allein erfüllt diese Bedingung nicht.
 - **Demo-Modus:** Backend-Endpunkte sind gesperrt. Sind dennoch Backend-Zugangsdaten gesetzt, bricht die Anwendung ab. `COCKPIT_MODE=private` aktiviert die private Instanz.
 
 Quellcode: [Datenmodell](lib/model.ts) · [Backend](lib/server.ts) · [Planungsregeln](lib/study-planning.ts) · [Demo-Modus](lib/runtime-mode.ts).
