@@ -34,12 +34,12 @@ KI-Agenten lesen den Lernstand über MCP und speichern dort ihre Rückmeldung.
 
 Semester Cockpit beantwortet eine Frage: **Was lerne ich heute, für welches Fach und mit welchem Ziel?** Ich habe die App für mein Studium entwickelt und nutze sie selbst. Sie plant Lernblöcke, hält Rückmeldungen fest und zeigt, welche Themen ein Selbsttest bestätigt hat.
 
-- **Planen mit Budget:** Jeder Lernblock hat Thema, Ziel, Dauer und Unterlage. Wochenbudgets begrenzen die Zeit pro Fach.
+- **Planen mit Budget:** Jeder Lernblock hat Thema, Ziel, Dauer und Unterlage. Wochenbudgets zeigen, wie viel Zeit pro Fach noch frei ist.
 - **Lernen mit Fachchats:** Pro Fach begleitet ein KI-Agent das Lernen. Er kennt den gespeicherten Stand auch in einem neuen Chat.
 - **Bearbeitet ist nicht beherrscht:** Ein Thema gilt erst als bestätigt, wenn sein Status `sicher` ist und der neueste Selbsttest mindestens 80 % ohne Hilfe erreicht.
 
 > [!NOTE]
-> Die Bilder zeigen die aktuelle App, die ich selbst nutze. Der Code und die Demo in diesem Repository sind eine frühere Fassung mit älterer Oberfläche, einige Ansichten fehlen dort noch. Die Demo läuft lokal mit fiktiven Daten, ohne Konto und ohne Datenbank. Anmeldung, dauerhafte Speicherung, Uploads und KI-Agenten gehören zu einer [privaten Instanz](docs/private-instance.md).
+> Dieses Repository enthält die App, die ich selbst nutze, mit einer Demo statt meiner Daten. Die Demo läuft lokal, ohne Konto und ohne Datenbank. Anmeldung, dauerhafte Speicherung, Uploads und KI-Agenten gehören zu einer [privaten Instanz](docs/private-instance.md).
 
 ## Ansichten
 
@@ -112,19 +112,18 @@ Semester Cockpit beantwortet eine Frage: **Was lerne ich heute, für welches Fac
 </tr>
 </table>
 
-Alle Bilder zeigen fiktive Daten.
+Alle Bilder zeigen die Oberfläche der Demo mit fiktiven Daten.
 
 ## Funktionen
 
 | Bereich | Funktionen |
 | --- | --- |
-| **Heute** | Anstehende Lernblöcke mit Thema, Lernziel, Zeitbudget und Quellen |
-| **Module und Themen** | Fächer, Klausurtermine und Lernstoff verwalten |
-| **Lernplan** | Wochenbudgets pro Fach festlegen, Lernblöcke anlegen und verschieben |
-| **Stundenplan** | Vorlesungen und Übungen als Serien, zusammen mit den Lernzeiten |
-| **Wissensstand** | Lernzeit, Rückmeldungen, Wissenslücken und Selbsttests erfassen |
-| **KI-Agenten** | Lernstand und Unterlagen lesen, Rückmeldungen über MCP speichern |
-| **Unterlagen** | PDFs einem Fach zuordnen, Seiten und Aufgaben als Quelle hinterlegen |
+| **Heute** | Laufende und nächste Lernblöcke mit Ziel und Unterlage, Lernsitzung mit Zeitmessung, Wochenbudget und Fristen |
+| **Stundenplan** | Lernblöcke und Veranstaltungen in einer Woche, Serien mit Ausnahmen, Zeitkonflikte |
+| **Module** | Fächer, Klausurtermine, Themen, Selbsttests und Unterlagen |
+| **Agentenbereich** | Fachdateien in Markdown mit Versionen, Zugänge für KI-Agenten |
+| **Verschieben** | Vorschläge für freie Zeiten, letzter Schritt lässt sich rückgängig machen |
+| **Unterlagen** | PDFs einem Fach zuordnen, Seiten und Aufgaben als Quelle am Lernblock |
 
 Die Oberfläche hat einen hellen und einen dunklen Modus und eine eigene Navigation für das Handy.
 
@@ -142,7 +141,7 @@ npm run dev
 
 Die Demo ist unter [localhost:3000/demo](http://localhost:3000/demo) erreichbar. Die Beispielkonfiguration setzt `COCKPIT_MODE=demo`; weitere Zugangsdaten sind dafür nicht erforderlich.
 
-Änderungen in der Demo bleiben nur bis zum Neuladen der Seite erhalten. „Demo zurücksetzen“ stellt ebenfalls die Beispieldaten wieder her. Die Einrichtung mit Anmeldung, Datenbank und Datei-Upload beschreibt [Private Instanz einrichten](docs/private-instance.md).
+Änderungen in der Demo bleiben nur bis zum Neuladen der Seite erhalten. „Zurücksetzen“ stellt ebenfalls die Beispieldaten wieder her. Die Einrichtung mit Anmeldung, Datenbank und Datei-Upload beschreibt [Private Instanz einrichten](docs/private-instance.md).
 
 | Befehl | Zweck |
 | --- | --- |

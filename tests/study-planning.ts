@@ -450,7 +450,7 @@ try {
       ...multi,
       revision: await revision(),
       idempotencyKey: crypto.randomUUID(),
-      moves: [{ taskId: "a", date: offsetDate(today(), 20), time: "09:00" }],
+      moves: [{ taskId: "a", date: offsetDate(today(), 42), time: "09:00" }],
     },
     422,
   );

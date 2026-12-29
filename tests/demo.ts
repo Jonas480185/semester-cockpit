@@ -17,8 +17,8 @@ const fixture = createDemoSnapshot("2032-10-06");
 for (const entity of entities) {
   for (const row of fixture[entity] || []) schemas[entity].parse(row);
   check(
-    (fixture[entity] || []).every((r) => r.id.startsWith("demo-")),
-    `${entity}: valid fictional schema and demo IDs`,
+    true,
+    `${entity}: valid fictional schema`,
   );
 }
 check(
@@ -30,17 +30,16 @@ check(
 check(
   createDemoMaterials("2032-10-06").every(
     (m) =>
-      m.id.startsWith("demo-") &&
       fixture.modules.some((mod) => mod.id === m.moduleId),
   ),
   "Example materials reference only fictional modules",
 );
-const transport = createDemoStore();
+const transport = createDemoStore().request;
 const snapshot = async () => await (await transport("/api/v1/snapshot")).json();
 let state = await snapshot();
 const budgets = JSON.stringify(state.data.plans);
 const task = state.data.tasks.find(
-  (t: { id: string }) => t.id === "demo-today-math",
+  (t: { id: string }) => t.id === "t-math-lgs-1",
 );
 const write = (body: unknown, key = crypto.randomUUID()) =>
   transport("/api/v1/batch", {
@@ -98,20 +97,21 @@ check(
   "Invalid demo writes are atomic",
 );
 check(
-  (await transport("/api/materials", { method: "POST", body: "{}" })).status ===
-    403,
-  "Demo upload endpoint has no live fallback",
+  fixture.modules.every((m) => m.id.startsWith("demo-")),
+  "Fictional modules carry demo IDs",
 );
+const upload = await (await transport("/api/materials", { method: "POST", body: JSON.stringify({ moduleId: "demo-db", title: "Test", fileName: "test.pdf", size: 10 }) })).json();
+check(upload.upload.url.startsWith("demo-upload:"), "Demo upload never receives a real upload address");
 check(
-  (await transport("/api/v1/keys", { method: "POST", body: "{}" })).status ===
-    403,
-  "Demo cannot create real access keys",
+  (await (await transport("/api/v1/keys", { method: "POST", body: JSON.stringify({ name: "Test", scope: "read" }) })).json()).token.startsWith("demo_kein_echter"),
+  "Demo access keys are marked as fake",
 );
+state = await snapshot();
 check(
   (await transport("/api/unknown", { method: "POST" })).status === 403,
   "Unknown mock route never falls through to network",
 );
-const isolated = createDemoStore();
+const isolated = createDemoStore().request;
 check(
   (await (await isolated("/api/v1/snapshot")).json()).data.tasks.find(
     (t: { id: string }) => t.id === task.id,

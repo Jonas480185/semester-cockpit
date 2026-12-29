@@ -76,7 +76,7 @@ export function proposeWeek(
         available,
         weekSummary(draft, start, topic.moduleId).available || 0,
       );
-      if (timetableBlocks(draft, offsetDate(date, -1), offsetDate(date, 2)).some(block => overlaps({ start: date + "T" + time, end: wallEnd(date, time, duration) }, block))) continue;
+      if (timetableBlocks(draft, offsetDate(date, -1), offsetDate(date, 2)).some(block => block.blocksPlanning && overlaps({ start: date + "T" + time, end: wallEnd(date, time, duration) }, block))) continue;
       if (
         draft.tasks.some(
           (t) =>

@@ -55,9 +55,22 @@ public/                 Öffentliche Assets und Agentenleitfaden
 docs/                   Screenshots und technische Erläuterungen
 ```
 
+## Demo
 
-## Optionaler Stundenplan
+`/demo` zeigt dieselbe Oberfläche wie die private Instanz. `app/demo/demo-shell.tsx` fängt vor dem Start der Oberfläche alle Anfragen ab, `lib/demo/store.ts` beantwortet sie im Arbeitsspeicher. Externe Anfragen und Links in das private Backend sind gesperrt. Neuladen stellt die Beispieldaten wieder her.
 
-Die aktuelle Kalenderoberfläche und Datenlogik entsprechen der lokalen Hauptanwendung. In einer privaten Instanz zunächst die additive Migration `20261005111431_timetable.sql` für `semester."timetableEvents"` prüfen und anwenden; danach `COCKPIT_TIMETABLE_ENABLED=1` setzen. Ohne Schalter wird die neue Tabelle nicht abgefragt. Abschalten und erneutes Bauen blendet den Kalender aus und erhält gespeicherte Termine. Migrationen gegen vorhandene produktive Instanzen erfordern einen ausdrücklichen Auftrag.
+Über `?szenario=` lassen sich weitere Zustände ansehen, zum Beispiel `erledigt`, `leer`, `konflikt` oder `fehler`. Alle Namen stehen in `lib/demo/fixtures.ts`.
 
-Vorlesungen und Übungen haben eigene Serien und Einzeltermin-Ausnahmen. Lernzeiten verwenden bestehende Aufgaben-IDs, zeigen im Kalender nur Modulnamen und behalten Lerninhalte, Quellen und Budgets. Vorlesungen zählen nicht zum Selbstlernbudget. REST und MCP verwenden dieselben Belegungs- und Konfliktregeln. Die lokale Browserfassung stellt diesen Code mit fiktiven Terminen dar.
+## Stundenplan und Fachdateien in einer privaten Instanz
+
+Beide Bereiche brauchen additive Migrationen:
+
+| Migration | Zweck |
+| --- | --- |
+| `20261005111431_timetable.sql` | Veranstaltungen und Serien |
+| `20261006102431_timetable_details.sql` | Titel, Notizen und Teilnahme |
+| `20261013200702_agent_documents.sql` | Fachdateien mit Versionen für den Agentenbereich |
+
+Nach den Kalendermigrationen `COCKPIT_TIMETABLE_ENABLED=1` setzen. Ohne diesen Schalter bleibt der Kalender ausgeblendet, gespeicherte Termine bleiben erhalten. Ohne die Migration für Fachdateien meldet der Agentenbereich, dass sie noch fehlen.
+
+Vorlesungen und Übungen haben Serien und Ausnahmen für einzelne Termine. Nur Termine mit vorgesehener Teilnahme sperren Lernzeit. Sie zählen nicht zum Lernbudget. REST und MCP verwenden dieselben Belegungs- und Konfliktregeln.

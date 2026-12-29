@@ -1,3 +1,4 @@
+import { documentWriteInput } from "./agent-document-validation";
 import { z } from "zod";
 import { materialUploadInput, materialUpdateInput, materialDeleteInput } from "./material-validation";
 import { timetableEnabled } from "./timetable-config";
@@ -129,6 +130,14 @@ export function openapi(origin: string) {
     paths["/api/v1/" + name] = {
       get: { operationId: "get_" + name, security: auth, responses },
     };
+  paths["/api/v1/documents"] = {
+    get: {operationId:"list_canonical_documents",security:auth,parameters:[{in:"query",name:"includeContent",schema:{type:"string",enum:["1"]},description:"Include full bodies for the reader UI; default is metadata and explicit overview."}],responses},
+    post: {operationId:"write_canonical_document",security:auth,requestBody:request(convert(documentWriteInput)),responses},
+  };
+  paths["/api/v1/documents/{id}"] = {
+    parameters:[{name:"id",in:"path",required:true,schema:{type:"string"}}],
+    get:{operationId:"read_canonical_document",security:auth,parameters:[{name:"section",in:"query",schema:{type:"string"}},{name:"version",in:"query",schema:{type:"integer",minimum:1}},{name:"raw",in:"query",schema:{type:"string",enum:["1"]}}],responses},
+  };
   paths["/api/v1/batch"] = {
     post: {
       operationId: "mutate_semester_batch",
@@ -140,7 +149,7 @@ export function openapi(origin: string) {
   };
   if (timetableEnabled()) paths["/api/v1/timetable"] = {
     get: { operationId: "read_timetable", summary: "Stundenplan und alle belegten Zeiten lesen (Ende exklusiv, maximal 62 Tage)", security: auth,
-      parameters: ["from", "to", "moduleId"].map(name => ({ name, in: "query", required: name !== "moduleId", schema: { type: "string" } })), responses },
+      parameters: ["from", "to", "moduleId", "includeCancelled"].map(name => ({ name, in: "query", required: ["from", "to"].includes(name), schema: { type: name === "includeCancelled" ? "boolean" : "string" } })), responses },
   };
   const materialId = { name: "id", in: "path", required: true, schema: { type: "string" } };
   paths["/api/materials"] = {
@@ -170,7 +179,7 @@ export function openapi(origin: string) {
     openapi: "3.0.3",
     info: {
       title: "Semester Cockpit API",
-      version: "1.1.0",
+      version: "1.3.0",
       description:
         "Nutzerbezogene Daten. Status und Testergebnisse sind getrennt. history ist automatisch und unveränderlich. Schreiben erfordert aktuelle Revision und Idempotency-Key. Authentifizierung über Supabase OAuth oder einen widerrufbaren Agent-Schlüssel.",
     },

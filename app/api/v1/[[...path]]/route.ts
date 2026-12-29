@@ -15,6 +15,7 @@ import {
 import { entities, type Entity } from "@/lib/model";
 import { openapi } from "@/lib/openapi";
 import { z } from "zod";
+import { listDocuments, readDocument, writeDocument } from "@/lib/agent-documents";
 async function handler(
   r: Request,
   { params }: { params: Promise<{ path?: string[] }> },
@@ -24,8 +25,24 @@ async function handler(
     const a = await authorize(r, r.method !== "GET");
     const [entity, id] = (await params).path || [];
     const url = new URL(r.url);
-    if (entity === "timetable" && r.method === "GET")
-      return json(await readTimetable(a, Object.fromEntries(url.searchParams)));
+    if (entity === "documents") {
+      if (r.method === "GET" && !id) return json(await listDocuments(a, url.searchParams.get("includeContent") === "1"));
+      if (r.method === "GET" && id) {
+        const result = await readDocument(a, { id, ...(url.searchParams.has("section") ? {section:url.searchParams.get("section")} : {}), ...(url.searchParams.has("version") ? {version:Number(url.searchParams.get("version"))} : {}) });
+        if (url.searchParams.get("raw") === "1") return new Response(result.document.content, { headers: { "Content-Type":"text/markdown; charset=utf-8", "Cache-Control":"private, no-store", "X-Content-Type-Options":"nosniff", "Content-Disposition":`attachment; filename*=UTF-8''${encodeURIComponent(result.document.fileName)}`, "ETag":`"${result.document.version}"` } });
+        return json(result);
+      }
+      if (r.method === "POST" && !id) return json(await writeDocument(a, await readBody(r, 2*1024*1024)));
+      throw new ApiError(405,"Dateien werden mit POST versionsbewusst aktualisiert; keine Löschoperation.");
+    }
+    if (entity === "timetable" && r.method === "GET") {
+      const input: Record<string, unknown> = Object.fromEntries(url.searchParams);
+      if (input.includeCancelled !== undefined) {
+        if (!["true", "false"].includes(String(input.includeCancelled))) throw new ApiError(400, "includeCancelled: true oder false erforderlich.");
+        input.includeCancelled = input.includeCancelled === "true";
+      }
+      return json(await readTimetable(a, input));
+    }
     if (entity === "openapi.json" && r.method === "GET")
       return json(openapi(url.origin));
     if (entity === "keys") {

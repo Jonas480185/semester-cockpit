@@ -1,4 +1,4 @@
-import { clientRequest } from "./client-request";
+import { NO_ANSWER, NO_CONNECTION, SIGNED_OUT } from "./request";
 import { MAX_PDF_BYTES, type Material } from "./material-model";
 
 export class MaterialRequestError extends Error {
@@ -7,18 +7,18 @@ export class MaterialRequestError extends Error {
 export async function materialRequest<T>(path: string, method = "GET", body?: unknown): Promise<T> {
   let response: Response;
   try {
-    response = await clientRequest(`/api/materials${path}`, {
+    response = await fetch(`/api/materials${path}`, {
       method, cache: "no-store", signal: AbortSignal.timeout(65_000),
       headers: { "Content-Type": "application/json" },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     });
   } catch {
-    throw new MaterialRequestError("Keine Verbindung zum Cockpit. Prüfe deine Internetverbindung und versuche es erneut.", 0);
+    throw new MaterialRequestError(NO_CONNECTION, 0);
   }
   const result = await response.json().catch(() => null);
   if (!response.ok) throw new MaterialRequestError(
-    response.status === 401 ? "Deine Anmeldung ist abgelaufen. Bitte melde dich erneut an." :
-    typeof result?.error === "string" ? result.error : "Das Cockpit ist gerade nicht erreichbar. Bitte erneut versuchen.", response.status);
+    response.status === 401 ? SIGNED_OUT :
+    typeof result?.error === "string" ? result.error : NO_ANSWER, response.status);
   if (!result) throw new MaterialRequestError("Die Serverantwort war unvollständig. Bitte erneut versuchen.", 502);
   return result as T;
 }

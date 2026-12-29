@@ -6,10 +6,12 @@ import { readFile, readdir } from "node:fs/promises";
 import { PGlite } from "@electric-sql/pglite";
 import { PGLiteSocketServer } from "@electric-sql/pglite-socket";
 import { today, offsetDate, monday, type Snapshot } from "../lib/model";
-import { timetableBlocks, overlaps, layoutBlocks } from "../lib/timetable";
+import { timetableBlocks, overlaps, layoutBlocks, mergeStudy } from "../lib/timetable";
+import { softHyphenate, labelCandidates, SHY } from "../lib/hyphenate";
 import { timetableEventSchema } from "../lib/timetable-validation";
 import { proposeWeek } from "../lib/planner";
 import { weekSummary } from "../lib/study-planning";
+import { canUndo, reversalOf, shiftGroup, undoOperations } from "../lib/reschedule";
 const fixture: Snapshot = {
   modules: [{ id: "m", title: "Rechnungswesen", code: "RW", color: "#6955d8", credits: 5, examDate: null, target: 70 }],
   topics: [{ id: "t", moduleId: "m", title: "PRIVATE LEARNING CONTENT", status: "nicht begonnen", priority: 3, relevance: 3, lastPracticed: null }],
@@ -45,7 +47,7 @@ await engine.exec("CREATE ROLE anon; CREATE ROLE authenticated; CREATE SCHEMA au
 const migrations = (await readdir("supabase/migrations")).filter(f => f.endsWith(".sql")).sort();
 const timetableMigration = migrations.find(f => f.endsWith("_timetable.sql"));
 assert.ok(timetableMigration, "versioned timetable migration exists");
-for (const file of migrations.filter(f => f !== timetableMigration)) await engine.exec(await readFile("supabase/migrations/" + file, "utf8"));
+for (const file of migrations.filter(f => f < timetableMigration)) await engine.exec(await readFile("supabase/migrations/" + file, "utf8"));
 const socket = new PGLiteSocketServer({ db: engine, host: "127.0.0.1", port: 54326, maxConnections: 1 });
 await socket.start();
 process.env.DATABASE_URL = "postgresql://postgres:postgres@127.0.0.1:54326/postgres";
@@ -73,6 +75,7 @@ try {
   check(!(await rpc("tools/list")).result.tools.some((t: { name: string }) => t.name === "semester_timetable"), "disabled MCP does not advertise calendar tool");
   await assert.rejects(batch([{ entity: "timetableEvents", action: "create", data: fixture.timetableEvents![0] }]), { status: 404 }); checks++;
   await engine.exec(await readFile("supabase/migrations/" + timetableMigration, "utf8"));
+  for (const file of migrations.filter(f => f > timetableMigration)) await engine.exec(await readFile("supabase/migrations/" + file, "utf8"));
   process.env.COCKPIT_TIMETABLE_ENABLED = "1";
   const day = today(), week = monday(day);
   await batch([{ entity: "modules", action: "create", data: fixture.modules[0] }, { entity: "topics", action: "create", data: fixture.topics[0] }, { entity: "plans", action: "create", data: { id: "budget", moduleId: "m", title: "QA", startDate: week, endDate: offsetDate(week, 6), targetMinutes: 180, notes: "" } }, { entity: "plans", action: "create", data: { id: "total", moduleId: null, title: "QA", startDate: week, endDate: offsetDate(week, 6), targetMinutes: 180, notes: "" } }]);
@@ -93,6 +96,26 @@ try {
   await batch([{ entity: "tasks", action: "update", id: task.id, data: { time: "12:00" } }], { moduleScope: "m" });
   check(JSON.stringify({ ...saved, time: "12:00" }) === JSON.stringify((await snapshot(owner)).data.tasks[0]), "moving task preserves ID, topic and learning contents");
   await assert.rejects(batch([{ entity: "tasks", action: "update", id: task.id, data: { minutes: 240 } }], { moduleScope: "m" }), { status: 409 }); checks++;
+  {
+    // The interface moves blocks without moduleScope: collisions stay forbidden, budgets only warn.
+    const one = async (data: object) => batch([{ entity: "tasks", action: "update", id: task.id, data }]);
+    await assert.rejects(one({ time: "09:30" }), { status: 409 }); checks++;
+    await one({ minutes: 240 });
+    check((await snapshot(owner)).data.tasks[0].minutes === 240, "own moves may exceed the week's budget");
+    await one({ minutes: saved.minutes });
+    const second = { ...task, id: "second", time: "13:00", minutes: 60 };
+    await one({ minutes: 60 });
+    await batch([{ entity: "tasks", action: "create", data: second }]);
+    const start = (await snapshot(owner)).data, moves = shiftGroup(start.tasks, 0, 60);
+    await batch(moves);
+    const moved = (await snapshot(owner)).data, back = reversalOf(start, moved, moves);
+    check(moved.tasks.map(t => t.time).sort().join() === "13:00,14:00", "joined blocks move together into each other's old place");
+    check(canUndo(moved, back) === "free", "group move can be undone");
+    await batch(undoOperations(back));
+    check(JSON.stringify((await snapshot(owner)).data.tasks) === JSON.stringify(start.tasks), "undo restores every block exactly");
+    await batch([{ entity: "tasks", action: "delete", id: "second" }]);
+    await one({ minutes: saved.minutes });
+  }
   await assert.rejects(mutate(auth, { ...body, operations: [{ entity: "timetableEvents", action: "update", id: event.id, data: { location: "R2" } }] }, crypto.randomUUID()), { status: 409 }); checks++;
   const exception = { originalDate: day, date: offsetDate(day, 9), time: "14:00", minutes: 60, location: "Changed", cancelled: false };
   await batch([{ entity: "timetableEvents", action: "update", id: event.id, data: { exceptions: [exception] } }]);
@@ -122,6 +145,21 @@ try {
   delete process.env.COCKPIT_TIMETABLE_ENABLED;
   check((await snapshot(owner)).data.tasks.length === 1 && (await snapshot(owner)).data.timetableEvents?.length === 0, "disabling feature retains original learning data");
   check((await engine.query<{ n: number }>('SELECT count(*) AS n FROM semester."timetableEvents"')).rows[0].n === 1, "disabling feature retains stored events for reactivation");
+  {
+    const b = (id: string, moduleId: string, start: string, end: string, kind: "Lernzeit" | "Vorlesung" = "Lernzeit", done = false) => ({ id, sourceId: id, originalDate: start.slice(0, 10), moduleId, title: moduleId, kind, start, end, location: "", done, blocksPlanning: true });
+    const day = "2026-10-14";
+    const merged = mergeStudy([b("a", "m1", `${day}T09:00`, `${day}T09:45`), b("c", "m2", `${day}T09:45`, `${day}T10:30`), b("b", "m1", `${day}T09:45`, `${day}T10:30`, "Lernzeit", true), b("d", "m1", `${day}T11:00`, `${day}T11:30`), b("e", "m1", `${day}T10:30`, `${day}T10:45`, "Vorlesung")]);
+    const joined = merged.find(x => x.parts);
+    check(merged.length === 4 && joined?.parts?.length === 2 && joined.start === `${day}T09:00` && joined.end === `${day}T10:30` && joined.done === false, "back-to-back study blocks of one module display as one block");
+    check(merged.filter(x => x.parts).length === 1 && merged.some(x => x.id === "c") && merged.some(x => x.id === "d") && merged.some(x => x.id === "e"), "other modules, gaps and lectures stay separate");
+  }
+  {
+    const titles = ["Mathematik für Wirtschaftsinformatik", "Grundlagen des Rechnungswesens", "Investition und Finanzierung", "Software Engineering", "Geschäftsprozessmanagement"];
+    check(titles.every(t => softHyphenate(t).replaceAll(SHY, "") === t), "hyphenation only inserts soft hyphens");
+    check(softHyphenate(titles[0]).includes(`Wirtschafts${SHY}informatik`) && softHyphenate(titles[1]).includes(`Rechnungs${SHY}wesens`), "compound words break at their seams");
+    check(titles.every(t => softHyphenate(t).split(/[\s]+/).every(w => w.split(SHY).every(part => part.length >= 3))), "no fragment shorter than three letters");
+    check(labelCandidates("Grundlagen des Rechnungswesens", "BWL2").join("|") === "Grundlagen des Rechnungswesens|Grundlagen Rechnungswesens|Rechnungswesens|BWL2", "narrow blocks fall back from title to code");
+  }
   console.log(`PASS ${checks} timetable checks`);
 } finally {
   await databasePool().end(); await socket.stop(); await engine.close();

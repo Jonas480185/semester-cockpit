@@ -177,6 +177,18 @@ try {
     for(const credential of [read,revoked]) check((await mcp.POST(request("/api/mcp",{jsonrpc:"2.0",id:1,method:"tools/call",params:{name:"semester_write_batch",arguments:{}}},credential))).status===403,"Read-only or revoked grant cannot write through MCP");
     await rejected(()=>backend.authorize(request("/api/v1/batch",{},read),true),403);
     await rejected(()=>backend.authorize(request("/api/v1/snapshot",undefined,revoked)),403);
+    process.env.COCKPIT_TIMETABLE_ENABLED = "1";
+    const calendarArgs = { revision: (await backend.snapshot(owner)).revision, idempotencyKey: crypto.randomUUID(), operations: [{ action: "create", data: { id: "oauth-calendar", moduleId: "rest-agent-fixture", kind: "Vorlesung", title: "OAuth fixture", date: "2026-10-12", time: "08:00", minutes: 120, attendance: "information" } }] };
+    const calendarWrite = await mcp.POST(request("/api/mcp", {jsonrpc:"2.0",id:1,method:"tools/call",params:{name:"semester_timetable_write",arguments:calendarArgs}}, writer));
+    check(calendarWrite.status === 200 && !(await calendarWrite.json()).result.isError, "OAuth writer persists calendar events using its existing grant");
+    const calendarRead = await mcp.POST(request("/api/mcp", {jsonrpc:"2.0",id:1,method:"tools/call",params:{name:"semester_timetable",arguments:{from:"2026-10-12",to:"2026-10-13"}}}, read));
+    check(calendarRead.status === 200 && JSON.parse((await calendarRead.json()).result.content[0].text).events.some((e: {id:string}) => e.id === "oauth-calendar"), "OAuth reader verifies the calendar event written by its owner");
+    for (const credential of [read, revoked]) check((await mcp.POST(request("/api/mcp", {jsonrpc:"2.0",id:1,method:"tools/call",params:{name:"semester_timetable_write",arguments:calendarArgs}}, credential))).status === 403, "OAuth read-only or revoked grant cannot use the calendar writer");
+    check((await withCookies(cookies(writer), () => mcp.POST(request("/api/mcp", {jsonrpc:"2.0",id:1,method:"tools/call",params:{name:"semester_timetable_write",arguments:calendarArgs}})))).result.status === 401, "Delegated cookie cannot write calendar events as an owner session");
+    check((await withCookies(cookies(ownerToken), () => mcp.POST(new Request(process.env.APP_URL+"/api/mcp", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({jsonrpc:"2.0",id:1,method:"tools/call",params:{name:"semester_timetable_write",arguments:calendarArgs}})})))).result.status === 403, "Calendar browser writes retain same-origin protection");
+    const calendarAudit = await backend.db().prepare("SELECT actor FROM audit WHERE entity='timetableEvents'").all();
+    check(calendarAudit.results.length === 1 && String(calendarAudit.results[0].actor).startsWith("Agent: "), "Calendar audit retains OAuth agent attribution");
+    delete process.env.COCKPIT_TIMETABLE_ENABLED;
     for (const credential of [read, writer]) {
       const listing = await mcp.POST(request("/api/mcp", {jsonrpc:"2.0",id:1,method:"tools/call",params:{name:"semester_material_list",arguments:{}}}, credential));
       check(listing.status === 200 && !(await listing.json()).result.isError, "OAuth reader and writer can list scoped material metadata");

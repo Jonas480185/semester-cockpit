@@ -4,6 +4,8 @@ assertDemoEnvironment();
 
 const nextConfig: NextConfig = {
   agentRules: false,
+  // Keep the development overlay from covering the mobile navigation.
+  devIndicators: false,
   turbopack: { root: process.cwd() },
   outputFileTracingRoot: process.cwd(),
   async headers() {

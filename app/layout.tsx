@@ -5,14 +5,13 @@ import "./globals.css";
 const sans = Geist({ subsets: ["latin"], variable: "--font-sans", display: "swap" });
 const mono = Geist_Mono({ subsets: ["latin"], variable: "--font-mono", display: "swap" });
 export const metadata: Metadata = {
-  title: "Semester · Dein Lerncockpit",
-  description:
-    "Dein Semester im Blick. Lernpläne, Wissenslücken und nachgewiesener Fortschritt an einem Ort.",
+  title: "semester.",
+  description: "Lernblöcke, Stundenplan und Fachstand für das laufende Semester.",
   icons: { icon: { url: "/semester-icon.png", type: "image/png", sizes: "64x64" } },
 };
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f6f7f9" },
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
     { media: "(prefers-color-scheme: dark)", color: "#0f1115" },
   ],
   viewportFit: "cover",

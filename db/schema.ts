@@ -5,6 +5,7 @@ import {
   jsonb,
   primaryKey,
   index,
+  uniqueIndex,
   check,
   foreignKey,
 } from "drizzle-orm/pg-core";
@@ -283,6 +284,8 @@ export const requests = semester.table(
 
 // Optional timetable feature; enable only after the additive migration is applied.
 export const timetableEvents = semester.table("timetableEvents", {
+  title: text("title").notNull().default(""), notes: text("notes").notNull().default(""),
+  timezone: text("timezone").notNull().default("Europe/Berlin"), attendance: text("attendance").notNull().default("attend"),
   ...identity(), moduleId: text("moduleId").notNull(), kind: text("kind").notNull(),
   date: text("date").notNull(), time: text("time").notNull(), minutes: integer("minutes").notNull(),
   location: text("location").notNull().default(""), intervalWeeks: integer("intervalWeeks").notNull().default(0),
@@ -290,3 +293,25 @@ export const timetableEvents = semester.table("timetableEvents", {
 }, t => [primaryKey({ columns: [t.ownerId, t.id] }),
   foreignKey({ columns: [t.ownerId, t.moduleId], foreignColumns: [modules.ownerId, modules.id] }),
   index("idx_timetable_module").on(t.ownerId, t.moduleId)]);
+
+// Canonical private Markdown; content summaries are derived from this exact version.
+export const agentDocuments = semester.table("agentDocuments", {
+ ownerId: text("ownerId").notNull(), id: text("id").notNull(), moduleId: text("moduleId"),
+ fileName: text("fileName").notNull(), kind: text("kind").notNull(), content: text("content").notNull(),
+ version: integer("version").notNull(), contentHash: text("contentHash").notNull(), source: text("source").notNull(),
+ createdAt: text("createdAt").notNull(), updatedAt: text("updatedAt").notNull(),
+}, t => [primaryKey({columns:[t.ownerId,t.id]}),
+ foreignKey({columns:[t.ownerId,t.moduleId],foreignColumns:[modules.ownerId,modules.id]}),
+ check("document_version_positive", sql`${t.version}>0`),
+ uniqueIndex("idx_document_filename").on(t.ownerId,t.fileName),
+ uniqueIndex("idx_subject_document").on(t.ownerId,t.moduleId).where(sql`${t.kind}='subject'`),
+ uniqueIndex("idx_global_document").on(t.ownerId,t.kind).where(sql`${t.kind} IN ('workflow','method')`)]);
+export const documentVersions = semester.table("documentVersions", {
+ ownerId:text("ownerId").notNull(), documentId:text("documentId").notNull(), version:integer("version").notNull(),
+ content:text("content").notNull(), contentHash:text("contentHash").notNull(), source:text("source").notNull(),
+ updatedAt:text("updatedAt").notNull(), actor:text("actor").notNull(), reason:text("reason").notNull(),
+}, t=>[primaryKey({columns:[t.ownerId,t.documentId,t.version]}),foreignKey({columns:[t.ownerId,t.documentId],foreignColumns:[agentDocuments.ownerId,agentDocuments.id]})]);
+export const documentFeedback = semester.table("documentFeedback", {
+ ownerId:text("ownerId").notNull(), feedbackId:text("feedbackId").notNull(), documentId:text("documentId").notNull(),
+ version:integer("version").notNull(), sessionHash:text("sessionHash").notNull(),
+}, t=>[primaryKey({columns:[t.ownerId,t.feedbackId]}),foreignKey({columns:[t.ownerId,t.feedbackId],foreignColumns:[sessions.ownerId,sessions.id]}),foreignKey({columns:[t.ownerId,t.documentId,t.version],foreignColumns:[documentVersions.ownerId,documentVersions.documentId,documentVersions.version]})]);

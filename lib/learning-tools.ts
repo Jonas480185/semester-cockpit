@@ -2,6 +2,8 @@ import { z } from "zod";
 import { ApiError, type Auth, mutate } from "./server";
 import { schemas } from "./validation";
 import { convert } from "./openapi";
+import { documentPatchInput } from "./agent-document-validation";
+import { documentMutation, type DocumentReceipt } from "./agent-documents";
 
 const id = schemas.topics.shape.id;
 const shared = {
@@ -22,6 +24,7 @@ export const feedbackInput = z
     nextStep: z.string().trim().max(1000).default(""),
     notes: z.string().max(5000).default(""),
     completed: z.boolean().default(false),
+    document: documentPatchInput.optional(),
   })
   .strict();
 export const rescheduleInput = z
@@ -47,7 +50,7 @@ export const learningTools = [
   {
     name: "semester_module_feedback",
     description:
-      "Required closing step after every Fachchat learning session: save a short report in existing sessions with topicId and taskId when working on a block, optional actual minutes, assistance, difficulty and nextStep. Use one stable feedbackId per report, current revision and the same idempotencyKey on retries. Read semester_module_context afterwards and verify the saved feedbackId. completed only closes this task; NEVER proves mastery or raises a budget. Omitted minutes mean unknown (stored as 0, not estimated). No test result is invented. Existing clients may omit optional fields; missing nextStep is reported in the receipt.",
+      "Required closing step after every Fachchat learning session: read the canonical subject Markdown and Lern.md first. Pass document (id, expectedVersion, sections/content, feedbackIds, reason) to update overview, learning state, this week and continuation atomically with this feedback. Without document, feedback remains pending Markdown maintenance; recover with semester_document_write, then reread both versions. save a short report in existing sessions with topicId and taskId when working on a block, optional actual minutes, assistance, difficulty and nextStep. Use one stable feedbackId per report, current revision and the same idempotencyKey on retries. Read semester_module_context afterwards and verify the saved feedbackId. completed only closes this task; NEVER proves mastery or raises a budget. Omitted minutes mean unknown (stored as 0, not estimated). No test result is invented. Existing clients may omit optional fields; missing nextStep is reported in the receipt.",
     inputSchema: convert(feedbackInput),
     annotations: {
       readOnlyHint: false,
@@ -111,9 +114,12 @@ export async function callLearningTool(
         ],
       },
       p.idempotencyKey,
+      p.document ? documentMutation(auth, p.document, p.feedbackId, p.moduleId) : undefined,
     );
     return {
       ...result,
+      documentReceipt: (result as typeof result & { documentReceipt?: DocumentReceipt }).documentReceipt,
+      markdownStatus: p.document ? "incorporated" : "pending",
       feedbackReceipt: {
         saved: true,
         feedbackId: p.feedbackId,

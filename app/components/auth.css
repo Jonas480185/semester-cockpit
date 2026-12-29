@@ -1,0 +1,182 @@
+/* ==========================================================================
+   Anmeldung, Bestätigung per E-Mail, Agent verbinden, Verbindungen.
+   app/oauth und app/auth nutzen dieselben Klassen; ihre Knöpfe heißen dort
+   noch .primary und .secondary.
+   ========================================================================== */
+.auth-page {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  min-height: 100dvh;
+  padding: 48px 24px 14dvh;
+}
+.auth-card {
+  display: grid;
+  gap: 32px;
+  width: min(100%, 400px);
+  overflow-wrap: anywhere;
+}
+.auth-brand {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--t-l);
+  font-weight: 650;
+  letter-spacing: -0.03em;
+}
+.auth-brand img {
+  width: 32px;
+  height: 32px;
+}
+.auth-brand span::after {
+  content: ".";
+}
+.auth-card h1 {
+  text-wrap: balance;
+}
+.auth-card h1 + p {
+  margin-top: 8px;
+}
+.auth-card p {
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+/* Der Titel darunter sagt dasselbe. */
+.auth-card .eyebrow {
+  display: none;
+}
+.auth-form {
+  display: grid;
+  gap: 16px;
+}
+.auth-card .auth-note {
+  font-size: var(--t-xs);
+  line-height: 1.125rem;
+}
+.auth-card :is(.primary, .secondary) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+  padding: 0 16px;
+  border: 1px solid transparent;
+  border-radius: var(--r-m);
+  font-weight: 600;
+  transition: background 0.15s;
+}
+.auth-card .primary {
+  background: var(--brand);
+  color: var(--on-brand);
+}
+.auth-card .primary:hover {
+  background: var(--brand-hover);
+}
+.auth-card .secondary {
+  border-color: var(--line-strong);
+}
+.auth-card .secondary:hover {
+  background: var(--surface-3);
+}
+.auth-card p + .primary {
+  margin-top: 24px;
+}
+.auth-permissions {
+  display: grid;
+  gap: 4px;
+}
+.auth-permissions label {
+  color: var(--ink-2);
+  font-size: var(--t-xs);
+  font-weight: 550;
+  line-height: 1.125rem;
+}
+.auth-permissions select {
+  width: 100%;
+  height: 44px;
+  padding: 0 36px 0 12px;
+  border: 1px solid var(--line-input);
+  border-radius: var(--r-m);
+  background: var(--surface) var(--chevron) no-repeat right 12px center;
+  text-overflow: ellipsis;
+  appearance: none;
+}
+.auth-permissions select:focus-visible {
+  outline-offset: 0;
+  border-radius: var(--r-m);
+}
+.auth-permissions p {
+  margin-top: 8px;
+}
+.auth-actions {
+  display: flex;
+  flex-direction: row-reverse;
+  gap: 8px;
+}
+.auth-actions button {
+  flex: 1 1 auto;
+}
+.auth-form .field > input {
+  min-height: 44px;
+}
+.auth-form > .section-alert {
+  margin: 0;
+  color: var(--red);
+}
+
+/* --------------------------------------------------------------------------
+   Verbindungen
+   -------------------------------------------------------------------------- */
+.auth-card.is-list {
+  width: min(100%, 560px);
+}
+.grants {
+  margin: 0;
+  padding: 0;
+  border-bottom: 1px solid var(--line);
+  list-style: none;
+}
+.grants form {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 0;
+  border-top: 1px solid var(--line);
+}
+.grants div {
+  flex: 1;
+  min-width: 0;
+}
+.grants code {
+  color: var(--ink-2);
+  font-size: var(--t-xs);
+}
+@media (max-width: 760px) {
+  .auth-page {
+    align-content: start;
+    justify-items: stretch;
+    padding: 16px;
+  }
+  .auth-card,
+  .auth-card.is-list {
+    width: 100%;
+    gap: 28px;
+  }
+  .auth-brand {
+    min-height: 44px;
+  }
+  .auth-card h1 {
+    font-size: var(--t-2xl);
+    line-height: 2.125rem;
+  }
+  .auth-card :is(.primary, .secondary),
+  .auth-permissions select {
+    height: 48px;
+  }
+  .auth-permissions select {
+    font-size: 1rem;
+  }
+  .auth-actions {
+    flex-direction: column;
+  }
+}

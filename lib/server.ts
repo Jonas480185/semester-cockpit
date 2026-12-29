@@ -19,6 +19,7 @@ import { schemas, batchSchema, type Operation } from "./validation";
 import { planningHorizon, planningWarnings, weekSummary } from "./study-planning";
 import { timetableEnabled } from "./timetable-config";
 import { overlaps, timetableBlocks, wallEnd } from "./timetable";
+import { gluedMessage, gluedWords } from "./text-quality";
 export class ApiError extends Error {
   constructor(
     public status: number,
@@ -180,6 +181,8 @@ export function analysis(data: Snapshot) {
   const date = today();
   return {
     asOf: date,
+    knowledgeSource: "canonical Markdown via semester_document_read; structured status metrics are historical",
+    preparationRule: "behind=false and hours do not establish preparedness; use a dated justified milestone assessment in the subject file",
     masteryRule:
       "Themenstatus sicher UND neuester Test >=80 % ohne Hilfe. Selbsteinschätzung ist kein Nachweis.",
     progress: progress(data),
@@ -210,7 +213,11 @@ export function analysis(data: Snapshot) {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type MutationRow = { id: string; [field: string]: any };
 
-export async function mutate(auth: Auth, body: unknown, key: string | null) {
+export type MutationExtension = {
+ fingerprint: unknown;
+ prepare: (draft: Snapshot, now: string, revision: number) => Promise<{ statements: ReturnType<typeof database.prepare>[]; receipt: Record<string, unknown> }>;
+};
+export async function mutate(auth: Auth, body: unknown, key: string | null, extension?: MutationExtension) {
   if (!key || key.length > 100 || key.length < 8)
     throw new ApiError(
       400,
@@ -220,7 +227,7 @@ export async function mutate(auth: Auth, body: unknown, key: string | null) {
   const parsed = batchSchema.parse(body);
   if (!timetableEnabled() && parsed.operations.some(op => op.entity === "timetableEvents"))
     throw new ApiError(404, "Der Stundenplan ist deaktiviert.");
-  const bodyHash = await hash(JSON.stringify(parsed));
+  const bodyHash = await hash(JSON.stringify(extension ? { batch: parsed, extension: extension.fingerprint } : parsed));
   const replay = async () => {
     const p = await db()
       .prepare("SELECT hash,response FROM requests WHERE ownerId=? AND key=?")
@@ -277,6 +284,12 @@ export async function mutate(auth: Auth, body: unknown, key: string | null) {
     if (op.data?.id && op.data.id !== opid)
       throw new ApiError(400, "IDs können nicht geändert werden.");
     const row = schemas[entity].parse({ ...before, ...op.data, id: opid });
+    if (entity !== "history")
+      for (const [field, value] of Object.entries(row))
+        if (typeof value === "string" && value !== before?.[field]) {
+          const glued = gluedWords(value, typeof before?.[field] === "string" ? before[field] : "");
+          if (glued.length) throw new ApiError(422, gluedMessage(glued, `${entity}.${field}`));
+        }
     if (entity === "topics") {
       const topic = row as Snapshot["topics"][number];
       if (topic.plannedEnd && (!topic.plannedStart || topic.plannedEnd < topic.plannedStart))
@@ -285,7 +298,7 @@ export async function mutate(auth: Auth, body: unknown, key: string | null) {
     if (entity === "tasks") {
       const task = row as Snapshot["tasks"][number];
       if ((!before || before.date !== task.date) && task.date > planningHorizon())
-        throw new ApiError(422, "Konkrete Lernblöcke bitte nur für die nächsten 14 Tage planen. Für später den Themenzeitraum verwenden. Bestehende spätere Blöcke bleiben erhalten.");
+        throw new ApiError(422, "Konkrete Lernblöcke bitte nur für die nächsten sechs Wochen planen. Für später den Themenzeitraum verwenden. Bestehende spätere Blöcke bleiben erhalten.");
     }
     if (entity === "sessions" && !before) (row as Snapshot["sessions"][number]).recordedAt = now;
     if (entity === "plans" && (row as Snapshot["plans"][number]).endDate < (row as Snapshot["plans"][number]).startDate)
@@ -435,7 +448,7 @@ export async function mutate(auth: Auth, body: unknown, key: string | null) {
       const task = c.after!;
       const candidate = { start: task.date + "T" + task.time, end: wallEnd(task.date, task.time, task.minutes) };
       const conflict = timetableBlocks(draft, offsetDate(task.date, -1), offsetDate(candidate.end.slice(0, 10), 1))
-        .find(block => block.id !== "task@" + task.id && overlaps(candidate, block));
+        .find(block => block.blocksPlanning && block.id !== "task@" + task.id && overlaps(candidate, block));
       if (conflict) throw new ApiError(409, `Die Lernzeit überschneidet sich mit ${conflict.title} (${conflict.kind}). Bitte eine freie Zeit wählen.`);
     }
   }
@@ -458,7 +471,9 @@ export async function mutate(auth: Auth, body: unknown, key: string | null) {
   }
   if (materialRows.results.some(m => !draft.modules.some(module => module.id === m.moduleId)))
     throw new ApiError(409, "Lösche zuerst die Materialien dieses Moduls.");
+  const extra = extension ? await extension.prepare(draft, now, current.revision + 1) : undefined;
   const result = {
+    ...(extra?.receipt || {}),
     revision: current.revision + 1,
     changed: changes.map((c) => ({
       entity: c.entity,
@@ -466,6 +481,7 @@ export async function mutate(auth: Auth, body: unknown, key: string | null) {
       action: c.action,
     })),
     replayed: false,
+    savedCalendar: changes.filter(c => c.entity === "timetableEvents").map(c => ({ id: c.id, action: c.action, record: c.after, revision: current.revision + 1 })),
     planningWarnings: [...new Set(draft.tasks.map(t => monday(t.date)))].filter(start => start >= monday(today())).flatMap(start => planningWarnings(draft, start).map(warning => `${start}: ${warning}`)),
   };
   // CHECK constraint aborts the entire PostgreSQL transaction on stale writes.
@@ -523,6 +539,7 @@ export async function mutate(auth: Auth, body: unknown, key: string | null) {
         ),
     );
   }
+  if (extra) statements.push(...extra.statements);
   statements.push(
     db()
       .prepare(
@@ -535,7 +552,7 @@ export async function mutate(auth: Auth, body: unknown, key: string | null) {
   } catch (e) {
     const replayed = await replay();
     if (replayed) return { ...replayed, replayed: true };
-    if (String(e).includes("revision_nonnegative") || (e as { code?: string }).code === "40001")
+    if ((String(e).includes("revision_nonnegative") || String(e).includes("document_version_positive")) || (e as { code?: string }).code === "40001")
       throw new ApiError(
         409,
         "Zeitgleiche Änderung erkannt. Bitte Daten neu laden.",
@@ -563,11 +580,11 @@ export function failure(e: unknown) {
     503,
   );
 }
-export async function readBody(r: Request) {
+export async function readBody(r: Request, maxBytes = 150000) {
   if (!r.headers.get("content-type")?.includes("application/json"))
     throw new ApiError(415, "Content-Type application/json erforderlich.");
   const s = await r.text();
-  if (s.length > 150000) throw new ApiError(413, "Anfrage zu groß.");
+  if (Buffer.byteLength(s, "utf8") > maxBytes) throw new ApiError(413, "Anfrage zu groß.");
   try {
     return JSON.parse(s);
   } catch {
