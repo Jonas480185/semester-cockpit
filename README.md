@@ -27,7 +27,7 @@ KI-Agenten lesen den Lernstand über MCP und speichern dort ihre Rückmeldung.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/media/heute-dark.png">
-  <img src="docs/media/heute-light.png" alt="Ansicht Heute am Desktop und am Handy: laufender Lernblock mit Lernziel und Unterlage, daneben Wochenbudget und letzte Rückmeldung">
+  <img src="docs/media/heute-light.png" alt="Ansicht Heute am Desktop und am Handy: laufender Lernblock mit Ziel und Unterlage, weitere Blöcke, Wochenbudget und Fristen">
 </picture>
 
 ## Überblick
@@ -39,7 +39,7 @@ Semester Cockpit beantwortet eine Frage: **Was lerne ich heute, für welches Fac
 - **Bearbeitet ist nicht beherrscht:** Ein Thema gilt erst als bestätigt, wenn sein Status `sicher` ist und der neueste Selbsttest mindestens 80 % ohne Hilfe erreicht.
 
 > [!NOTE]
-> Die Demo läuft lokal mit fiktiven Daten, ohne Konto und ohne Datenbank. Anmeldung, dauerhafte Speicherung, Uploads und KI-Agenten gehören zu einer [privaten Instanz](docs/private-instance.md).
+> Die Bilder zeigen die aktuelle App, die ich selbst nutze. Der Code und die Demo in diesem Repository sind eine frühere Fassung mit älterer Oberfläche, einige Ansichten fehlen dort noch. Die Demo läuft lokal mit fiktiven Daten, ohne Konto und ohne Datenbank. Anmeldung, dauerhafte Speicherung, Uploads und KI-Agenten gehören zu einer [privaten Instanz](docs/private-instance.md).
 
 ## Ansichten
 
@@ -47,11 +47,11 @@ Semester Cockpit beantwortet eine Frage: **Was lerne ich heute, für welches Fac
 <tr>
 <td width="50%" valign="top">
 
-**Lernplan**<br>Lernblöcke der Woche mit Budget und dokumentierter Zeit.
+**Stundenplan**<br>Lernblöcke und Veranstaltungen in einer Woche. Überschneidungen sind markiert.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/media/lernplan-dark.png">
-  <img src="docs/media/lernplan-light.png" alt="Lernplan mit Wochenbudget und farbigen Lernblöcken von Montag bis Sonntag">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/stundenplan-dark.png">
+  <img src="docs/media/stundenplan-light.png" alt="Wochenplan mit farbigen Lernblöcken und dunkler getönten Veranstaltungen">
 </picture>
 
 </td>
@@ -61,7 +61,7 @@ Semester Cockpit beantwortet eine Frage: **Was lerne ich heute, für welches Fac
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/media/module-dark.png">
-  <img src="docs/media/module-light.png" alt="Übersicht mit vier Fächern als Karten">
+  <img src="docs/media/module-light.png" alt="Übersicht mit sechs Fächern als Karten">
 </picture>
 
 </td>
@@ -69,28 +69,50 @@ Semester Cockpit beantwortet eine Frage: **Was lerne ich heute, für welches Fac
 <tr>
 <td width="50%" valign="top">
 
-**Modulseite**<br>Themen, Lernnotiz und Unterlagen eines Fachs.
+**Modulseite**<br>Themen, Selbsttests, Fachstand und Unterlagen eines Fachs.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/media/modulseite-dark.png">
-  <img src="docs/media/modulseite-light.png" alt="Seite des Fachs Mathematik mit Fortschritt, Lernnotiz, Themen und Materialien">
+  <img src="docs/media/modulseite-light.png" alt="Seite des Fachs Datenbanksysteme mit Fortschritt, Fachüberblick und Themen">
 </picture>
 
 </td>
 <td width="50%" valign="top">
 
-**Wissensstand**<br>Wissenslücken, Selbsttests und Lernzeit.
+**Agentenbereich**<br>Die Fachdateien, mit denen die Fachchats arbeiten, samt früherer Versionen.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/media/wissensstand-dark.png">
-  <img src="docs/media/wissensstand-light.png" alt="Wissensstand mit einer Liste von Selbsttests und ihren Ergebnissen">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/agentenbereich-dark.png">
+  <img src="docs/media/agentenbereich-light.png" alt="Agentenbereich mit Dateiliste und Lesekarte">
+</picture>
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+**Lernsitzung**<br>Die Zeit läuft mit. Beim Abschluss lässt sie sich korrigieren.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/lernsitzung-dark.png">
+  <img src="docs/media/lernsitzung-light.png" alt="Heute mit laufender Lernsitzung und Schaltfläche Fertig">
+</picture>
+
+</td>
+<td width="50%" valign="top">
+
+**Tagesabschluss**<br>Sind alle Blöcke bearbeitet, schließt „Heute“ den Tag ab.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/tagesabschluss-dark.png">
+  <img src="docs/media/tagesabschluss-light.png" alt="Heute mit Abschlussbild, alle drei Lernblöcke bearbeitet">
 </picture>
 
 </td>
 </tr>
 </table>
 
-Alle Bilder stammen aus der Demo dieses Repositorys und zeigen fiktive Daten.
+Alle Bilder zeigen fiktive Daten.
 
 ## Funktionen
 
