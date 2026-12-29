@@ -1,6 +1,6 @@
 {
   "name": "semester-cockpit",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Web-App zur Semesterplanung: Module und Lernblöcke verwalten, Lernstand festhalten und KI-Agenten über MCP anbinden. Mit Demo.",
   "license": "MIT",
   "private": true,
@@ -19,13 +19,18 @@
   "dependencies": {
     "@supabase/ssr": "0.12.7",
     "@supabase/supabase-js": "2.116.0",
+    "clsx": "2.1.1",
     "drizzle-orm": "0.45.2",
+    "hyphenation.de": "0.2.1",
+    "hypher": "0.2.5",
     "lucide-react": "^1.31.0",
-    "next": "16.3.8",
+    "next": "16.5.3",
     "pg": "8.23.0",
+    "radix-ui": "^1.6.7",
     "react": "19.2.6",
     "react-dom": "19.2.6",
-    "zod": "^3.25.76"
+    "tailwind-merge": "3.6.0",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.5.8",
@@ -36,7 +41,7 @@
     "@types/react": "19.2.14",
     "@types/react-dom": "19.2.3",
     "eslint": "9.39.4",
-    "eslint-config-next": "16.3.8",
+    "eslint-config-next": "16.5.3",
     "tailwindcss": "4.2.1",
     "tsx": "4.23.13",
     "typescript": "5.9.3"

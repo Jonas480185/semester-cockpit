@@ -8,12 +8,27 @@ env.NODE_ENV = "test";
 env.COCKPIT_MODE = "private";
 env.TZ = "Europe/Berlin";
 const tests = [
+  "tests/validation-contracts.ts",
   "tests/material-upload-client.ts",
   "tests/postgres-migration.ts",
   "tests/oauth-session-security.ts",
   "tests/study-planning.ts",
   "tests/demo.ts",
   "tests/timetable.ts",
+  "tests/agent-documents.ts",
+  "tests/day-plan.ts",
+  "tests/edit-conflict.ts",
+  "tests/format-duration.ts",
+  "tests/markdown-model.ts",
+  "tests/markdown-view.ts",
+  "tests/module-tones.ts",
+  "tests/module-view.ts",
+  "tests/request.ts",
+  "tests/reschedule.ts",
+  "tests/study-session.ts",
+  "tests/text-quality.ts",
+  "tests/timetable-contract.ts",
+  "tests/timetable-view.ts",
 ];
 for (const test of tests) {
   console.log(`\nRunning ${test} (isolated local fixtures)`);

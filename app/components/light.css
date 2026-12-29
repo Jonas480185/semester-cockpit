@@ -1,0 +1,64 @@
+/* Nur die laufende Zeit zeichnet eine schmale Spur auf der Kartenkante. */
+.row-light {
+  position: absolute;
+  inset: 0 12px auto;
+  pointer-events: none;
+}
+.light-source {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 2px;
+  pointer-events: none;
+}
+.row-light .light-flash {
+  position: absolute;
+  left: -64px;
+  width: 128px;
+  height: 3px;
+  opacity: 0;
+  background: linear-gradient(90deg, transparent, var(--brand-ink), transparent);
+}
+.row-elapsed {
+  display: block;
+  height: 2px;
+  transform-origin: left;
+  border-radius: 2px;
+  background: var(--brand);
+}
+.row.is-open .study.is-receipt {
+  padding: 12px 14px;
+  background: var(--surface-3);
+  border-radius: var(--r-m);
+}
+
+@media (max-width: 760px) {
+  .row.is-open .row-note {
+    gap: 4px;
+    padding-left: 8px;
+    line-height: 1.125rem;
+  }
+  .row-note svg { width: 14px; }
+  .row.is-open .study.is-receipt { padding: 10px 12px; }
+  .row.is-open .study.is-receipt .study-line { font-size: var(--t-m); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .light-source, .row-elapsed {
+    transition: transform 420ms var(--ease), opacity 150ms ease-out;
+  }
+  .topic-bar-track span, .budget-bar i {
+    transition: width 420ms var(--ease);
+  }
+  .row-chevron {
+    transition: transform 180ms var(--ease);
+  }
+  .row:not(.is-open) .row-head:is(:hover, :focus-visible) .row-chevron { transform: translateY(2px); }
+  :is(.day, .module, .modules) .btn {
+    transition: transform 160ms var(--ease), background-color 140ms, color 140ms;
+  }
+  .row.is-open .btn-main:hover:not(:disabled) { transform: translateY(-1px); }
+  :is(.day, .module, .modules) .btn:active:not(:disabled),
+  .row.is-open .btn-main:hover:active:not(:disabled) {
+    transform: translateY(1px) scale(.975);
+    transition-duration: 70ms;
+  }
+}

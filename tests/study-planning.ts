@@ -222,6 +222,16 @@ try {
     originalPlans = JSON.stringify(snap.plans),
     originalDeadlines = JSON.stringify(snap.deadlines);
   const tools = await (await rpc("tools/list")).json();
+  const materialPatch = tools.result.tools.find(
+    (tool: { name: string }) => tool.name === "semester_material_update",
+  ).inputSchema;
+  assert.deepEqual([...materialPatch.required].sort(), ["id", "version"]);
+  assert.deepEqual(materialPatch.properties.relatedMaterialId.anyOf, [
+    materialPatch.properties.id,
+    { type: "null" },
+  ]);
+  assert.equal(materialPatch.properties.version.exclusiveMinimum, 0);
+  assert.equal("default" in materialPatch.properties.description, false);
   check(
     tools.result.tools.some(
       (t: { name: string; inputSchema: { properties: { moves: { items: { required: string[] } } } } }) =>
@@ -440,7 +450,7 @@ try {
       ...multi,
       revision: await revision(),
       idempotencyKey: crypto.randomUUID(),
-      moves: [{ taskId: "a", date: offsetDate(today(), 20), time: "09:00" }],
+      moves: [{ taskId: "a", date: offsetDate(today(), 42), time: "09:00" }],
     },
     422,
   );

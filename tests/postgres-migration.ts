@@ -68,8 +68,8 @@ try {
   check(safeReturnTo("//evil.test")==="/" && safeReturnTo("/\\evil.test")==="/","Login redirect cannot leave the website");
   const audit=await db().prepare("SELECT * FROM audit WHERE ownerId=?").bind(a.owner).all();
   check(audit.results.some(x=>x.entity==="tests" && x.actor==="Nutzer"),"Database audit includes actor and test changes");
-  const tableSecurity=await engine.query<{relrowsecurity:boolean}>("SELECT relrowsecurity FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='semester' AND c.relkind='r'");
-  check(tableSecurity.rows.length===17 && tableSecurity.rows.every(x=>x.relrowsecurity),"All 17 tables have RLS enabled");
+  const tableSecurity=await engine.query<{relname:string;relrowsecurity:boolean}>("SELECT relname,relrowsecurity FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='semester' AND c.relkind='r'");
+  check(tableSecurity.rows.length===20 && tableSecurity.rows.some(x=>x.relname==="timetableEvents") && tableSecurity.rows.every(x=>x.relrowsecurity),"All 20 tables including timetableEvents and private Markdown have RLS enabled");
   const permissions=await engine.query<{allowed:boolean}>("SELECT has_schema_privilege('anon','semester','USAGE') OR has_schema_privilege('authenticated','semester','USAGE') AS allowed");
   check(!permissions.rows[0].allowed,"Private schema is not accessible through the public Data API");
   await change([{entity:"modules",action:"create",data:{id:"undated",title:"Ohne Termin",code:"OT",color:"#6655cc",credits:5,target:60}}]);

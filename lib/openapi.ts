@@ -1,61 +1,12 @@
-import type { ZodTypeAny } from "zod";
+import { documentWriteInput } from "./agent-document-validation";
+import { z } from "zod";
 import { materialUploadInput, materialUpdateInput, materialDeleteInput } from "./material-validation";
 import { timetableEnabled } from "./timetable-config";
 import { schemas } from "./validation";
 export type JsonSchema = { type?: string; properties?: Record<string, JsonSchema>; required?: string[]; [key: string]: unknown };
-export function convert(z: ZodTypeAny): JsonSchema {
-  const d = z._def;
-  switch (d.typeName) {
-    case "ZodEffects":
-      return convert(d.schema);
-    case "ZodNullable":
-      return { ...convert(d.innerType), nullable: true };
-    case "ZodOptional":
-    case "ZodDefault":
-      return convert(d.innerType);
-    case "ZodArray":
-      return { type: "array", items: convert(d.type), ...(d.minLength ? { minItems: d.minLength.value } : {}), ...(d.maxLength ? { maxItems: d.maxLength.value } : {}) };
-    case "ZodUnion":
-      return { anyOf: d.options.map(convert) };
-    case "ZodLiteral":
-      return { type: typeof d.value, enum: [d.value] };
-    case "ZodBoolean":
-      return { type: "boolean" };
-    case "ZodString": {
-      const a: JsonSchema = { type: "string" };
-      for (const c of d.checks || []) {
-        if (c.kind === "min") a.minLength = c.value;
-        if (c.kind === "max") a.maxLength = c.value;
-        if (c.kind === "regex") a.pattern = c.regex.source;
-        if (c.kind === "datetime") a.format = "date-time";
-      }
-      return a;
-    }
-    case "ZodNumber": {
-      const a: JsonSchema = { type: "number" };
-      for (const c of d.checks || []) {
-        if (c.kind === "int") a.type = "integer";
-        if (c.kind === "min") a.minimum = c.value;
-        if (c.kind === "max") a.maximum = c.value;
-      }
-      return a;
-    }
-    case "ZodEnum":
-      return { type: "string", enum: d.values };
-    case "ZodObject": {
-      const s = d.shape();
-      return {
-        type: "object",
-        properties: Object.fromEntries(
-          Object.entries(s).map(([k, v]) => [k, convert(v as ZodTypeAny)]),
-        ),
-        required: Object.keys(s).filter((k) => !s[k].isOptional()),
-        additionalProperties: false,
-      };
-    }
-    default:
-      return {};
-  }
+// Describe request inputs: fields with defaults can be omitted by callers.
+export function convert(schema: z.ZodType): JsonSchema {
+  return z.toJSONSchema(schema, { io: "input", target: "openapi-3.0" }) as JsonSchema;
 }
 export const entitySchemas = Object.fromEntries(
   Object.entries(schemas).map(([k, v]) => [k, convert(v)]),
@@ -179,6 +130,14 @@ export function openapi(origin: string) {
     paths["/api/v1/" + name] = {
       get: { operationId: "get_" + name, security: auth, responses },
     };
+  paths["/api/v1/documents"] = {
+    get: {operationId:"list_canonical_documents",security:auth,parameters:[{in:"query",name:"includeContent",schema:{type:"string",enum:["1"]},description:"Include full bodies for the reader UI; default is metadata and explicit overview."}],responses},
+    post: {operationId:"write_canonical_document",security:auth,requestBody:request(convert(documentWriteInput)),responses},
+  };
+  paths["/api/v1/documents/{id}"] = {
+    parameters:[{name:"id",in:"path",required:true,schema:{type:"string"}}],
+    get:{operationId:"read_canonical_document",security:auth,parameters:[{name:"section",in:"query",schema:{type:"string"}},{name:"version",in:"query",schema:{type:"integer",minimum:1}},{name:"raw",in:"query",schema:{type:"string",enum:["1"]}}],responses},
+  };
   paths["/api/v1/batch"] = {
     post: {
       operationId: "mutate_semester_batch",
@@ -190,7 +149,7 @@ export function openapi(origin: string) {
   };
   if (timetableEnabled()) paths["/api/v1/timetable"] = {
     get: { operationId: "read_timetable", summary: "Stundenplan und alle belegten Zeiten lesen (Ende exklusiv, maximal 62 Tage)", security: auth,
-      parameters: ["from", "to", "moduleId"].map(name => ({ name, in: "query", required: name !== "moduleId", schema: { type: "string" } })), responses },
+      parameters: ["from", "to", "moduleId", "includeCancelled"].map(name => ({ name, in: "query", required: ["from", "to"].includes(name), schema: { type: name === "includeCancelled" ? "boolean" : "string" } })), responses },
   };
   const materialId = { name: "id", in: "path", required: true, schema: { type: "string" } };
   paths["/api/materials"] = {
@@ -220,7 +179,7 @@ export function openapi(origin: string) {
     openapi: "3.0.3",
     info: {
       title: "Semester Cockpit API",
-      version: "1.1.0",
+      version: "1.3.0",
       description:
         "Nutzerbezogene Daten. Status und Testergebnisse sind getrennt. history ist automatisch und unveränderlich. Schreiben erfordert aktuelle Revision und Idempotency-Key. Authentifizierung über Supabase OAuth oder einen widerrufbaren Agent-Schlüssel.",
     },
